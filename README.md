@@ -52,7 +52,12 @@ k8s-homelab/
 │   └── argocd/
 │       ├── README.md
 │       ├── bootstrap.sh
+│       ├── root-application.yaml
 │       └── values.yaml
+│
+├── gitops/
+│   ├── README.md
+│   └── cypher.yaml
 │
 ├── namespaces/
 │   ├── argocd.yaml
@@ -74,6 +79,10 @@ Contains the components that support the cluster itself, separated from applicat
 
 - [`argocd`](infrastructure/argocd/README.md) — GitOps controller, installed with Helm
 
+### `gitops/`
+
+Contains the Argo CD Applications, one file each: what Argo CD syncs, and from where. See [GitOps](#gitops).
+
 ### `namespaces/`
 
 Contains the namespace definitions used to logically organize workloads.
@@ -83,6 +92,101 @@ Currently:
 - `production` — stable workloads
 - `sandbox` — experiments and temporary workloads
 - `argocd` — Argo CD
+
+## GitOps
+
+Argo CD follows the App of Apps pattern. A root Application watches [`gitops/`](gitops/README.md) on `main` and creates the Applications defined there, so none of them is registered by hand in the UI.
+
+```text
+root
+ |
+ v
+gitops/
+ └── cypher.yaml  -> manifests in the cypher-ai repository
+```
+
+TeamSpeak, the namespaces and Argo CD itself are not managed by the root yet, and are still applied by hand.
+
+### Bootstrap
+
+1. Install Argo CD, as described in [its README](infrastructure/argocd/README.md):
+
+   ```bash
+   ./infrastructure/argocd/bootstrap.sh
+   ```
+
+2. Create the [credentials](#credentials) that are not stored in Git.
+3. Apply the root Application:
+
+   ```bash
+   kubectl apply -f infrastructure/argocd/root-application.yaml
+   kubectl get applications -n argocd
+   ```
+
+If the Cypher Application already exists in the cluster, follow the [migration steps](gitops/README.md#migrating-the-existing-cypher-application) instead of step 3.
+
+### Adding an Application
+
+1. Copy `gitops/cypher.yaml` to `gitops/<name>.yaml`. Cluster components go in the same directory.
+2. Adjust the name, repository, path and destination namespace. Keep the `sync-options` annotation. If no manifest creates the namespace, add `CreateNamespace=true` to `spec.syncPolicy.syncOptions`.
+3. For a private repository, register its credentials in the cluster first.
+4. Open a Pull Request. After the merge, the root creates the Application.
+
+For a Helm chart, pin the version and keep the values in `infrastructure/<name>/values.yaml`:
+
+```yaml
+spec:
+  sources:
+    - repoURL: <CHART_REPOSITORY>
+      chart: <CHART>
+      targetRevision: <CHART_VERSION>
+      helm:
+        valueFiles:
+          - $values/infrastructure/<name>/values.yaml
+    - repoURL: https://github.com/viiktordev/k8s-homelab.git
+      targetRevision: main
+      ref: values
+```
+
+### Credentials
+
+Never commit these. Keep a copy in a password manager, since Git cannot restore them:
+
+| Secret | Namespace | Purpose |
+|---|---|---|
+| Repository credential | `argocd` | Read the private `cypher-ai` repository |
+| `cypher-ai` | `cypher-ai` | Application variables (template in `deploy/secret.example.yaml` of its repository) |
+| `ghcr-pull` | `cypher-ai` | Pull the image from GHCR |
+| `argocd-server-tls` | `argocd` | Optional, trusted certificate for the UI |
+
+The repository credential can be registered in the UI, under **Settings > Repositories**, with a fine-grained token limited to read access to the contents of that repository.
+
+For the other two, create the namespace first. `read -rs` keeps the token out of the shell history:
+
+```bash
+kubectl create namespace cypher-ai
+kubectl apply -f <PATH_TO>/secret.yaml
+
+read -rs GHCR_TOKEN
+kubectl create secret docker-registry ghcr-pull -n cypher-ai \
+  --docker-server=ghcr.io --docker-username=<GITHUB_USER> \
+  --docker-password="$GHCR_TOKEN"
+unset GHCR_TOKEN
+```
+
+### Rebuilding the cluster
+
+1. Create the cluster with `kubeadm` and install Cilium.
+2. Clone this repository and follow the [bootstrap](#bootstrap), including the credentials. Argo CD generates a new admin password.
+3. Wait for the Applications to become `Synced` and `Healthy`.
+4. Apply what the root does not manage:
+
+   ```bash
+   kubectl apply -f namespaces/
+   kubectl apply -f apps/teamspeak/
+   ```
+
+Git restores configuration, not data. The TeamSpeak data is in `/data/teamspeak` on `k8s-worker-1` and needs its own backup. Cypher uses an `emptyDir`, so its snapshots are lost whenever the pod is recreated.
 
 ## Networking
 
@@ -212,6 +316,7 @@ kubectl get events -A --sort-by='.lastTimestamp'
 | Storage | Local PersistentVolumes |
 | Workload Management | Kubernetes Deployments |
 | Configuration | Kubernetes manifests |
+| GitOps | Argo CD |
 
 ## Roadmap
 
@@ -232,7 +337,6 @@ Planned improvements include:
 - Network Policies
 - Secrets management
 - Backup and disaster recovery
-- GitOps
 - Cluster security improvements
 
 The repository structure will evolve alongside the cluster, with infrastructure components eventually separated from application workloads.

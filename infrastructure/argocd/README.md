@@ -13,6 +13,7 @@ Non-HA Argo CD installation, based on the official [`argo-cd` Helm chart](https:
 
 - `bootstrap.sh`: installs or upgrades the release; holds the pinned chart version
 - `values.yaml`: overrides on top of the chart defaults
+- `root-application.yaml`: root of the App of Apps, applied after the installation (see [GitOps](../../README.md#gitops))
 - `../../namespaces/argocd.yaml`: namespace definition
 
 ## Installation
@@ -94,7 +95,7 @@ helm rollback argocd <REVISION> -n argocd
 
 ## Moving to self-management
 
-Not configured yet. When the time comes, add an Argo CD `Application` that uses:
+Not configured yet. When the time comes, add an Argo CD `Application` in `gitops/` that uses:
 
 - the same chart, with `targetRevision` set to the version in `bootstrap.sh`
 - this `values.yaml`, through a second source with a `ref`
