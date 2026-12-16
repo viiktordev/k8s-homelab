@@ -37,22 +37,22 @@ To remove an Application for good:
 
 The Application was created in the UI. The root adopts it because the name and namespace match: Argo CD updates the existing object instead of creating another one. The workload is not touched as long as the `spec` is equivalent.
 
-> `cypher-ai.yaml` was written from the `cypher-ai` repository, without access to the cluster. Steps 1 and 2 are mandatory before applying the root.
+> The Application is named `cypher`; its repository and destination namespace are named `cypher-ai`. The name, project, destination, path, branch and sync policy were checked against the cluster. The `repoURL` and any extra field still have to be compared: steps 1 and 2 are mandatory before applying the root.
 
 1. Export the live Application, outside this repository:
 
    ```bash
    kubectl get applications -n argocd
-   kubectl get application cypher-ai -n argocd -o yaml > ~/cypher-ai-application.yaml
+   kubectl get application cypher -n argocd -o yaml > ~/cypher-application.yaml
    ```
 
-   If the name is different, stop and fix the manifest: the root would create a second Application for the same workload.
+   `cypher` must be the only Application for this workload. With a different name in Git, the root would create a second one.
 
 2. Compare it with Git. Neither command changes the cluster:
 
    ```bash
-   kubectl diff -f gitops/cypher-ai.yaml
-   kubectl get application cypher-ai -n argocd -o jsonpath='{.spec}'; echo
+   kubectl diff -f gitops/cypher.yaml
+   kubectl get application cypher -n argocd -o jsonpath='{.spec}'; echo
    ```
 
    The only expected difference is the `sync-options` annotation. `kubectl diff` does not show fields that exist only in the cluster, so also check the `spec` for `syncOptions`, `kustomize` or `ignoreDifferences`. Where they differ, the manifest must follow the cluster, through a commit. Do not copy `status`, `uid`, `resourceVersion` or credentials.
@@ -84,7 +84,7 @@ The Application was created in the UI. The root adopts it because the name and n
    kubectl delete application root -n argocd
    ```
 
-2. If the Cypher Application was changed, remove `status`, `metadata.uid`, `metadata.resourceVersion`, `metadata.generation` and `metadata.creationTimestamp` from the exported file, and run `kubectl apply -f ~/cypher-ai-application.yaml`.
+2. If the Cypher Application was changed, remove `status`, `metadata.uid`, `metadata.resourceVersion`, `metadata.generation` and `metadata.creationTimestamp` from the exported file, and run `kubectl apply -f ~/cypher-application.yaml`.
 3. Revert the Pull Request, if the structure is no longer wanted.
 
-Delete the root before reverting. Never delete the `cypher-ai` Application as part of a rollback.
+Delete the root before reverting. Never delete the `cypher` Application as part of a rollback.

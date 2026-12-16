@@ -2,7 +2,7 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: cypher-ai
+  name: cypher
   namespace: argocd
   annotations:
     # The root never deletes this Application, even if it is itself deleted

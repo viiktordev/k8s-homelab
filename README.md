@@ -57,7 +57,7 @@ k8s-homelab/
 │
 ├── gitops/
 │   ├── README.md
-│   └── cypher-ai.yaml
+│   └── cypher.yaml
 │
 ├── namespaces/
 │   ├── argocd.yaml
@@ -102,7 +102,7 @@ root
  |
  v
 gitops/
- └── cypher-ai.yaml  -> manifests in the cypher-ai repository
+ └── cypher.yaml  -> manifests in the cypher-ai repository
 ```
 
 TeamSpeak, the namespaces and Argo CD itself are not managed by the root yet, and are still applied by hand.
@@ -127,7 +127,7 @@ If the Cypher Application already exists in the cluster, follow the [migration s
 
 ### Adding an Application
 
-1. Copy `gitops/cypher-ai.yaml` to `gitops/<name>.yaml`. Cluster components go in the same directory.
+1. Copy `gitops/cypher.yaml` to `gitops/<name>.yaml`. Cluster components go in the same directory.
 2. Adjust the name, repository, path and destination namespace. Keep the `sync-options` annotation. If no manifest creates the namespace, add `CreateNamespace=true` to `spec.syncPolicy.syncOptions`.
 3. For a private repository, register its credentials in the cluster first.
 4. Open a Pull Request. After the merge, the root creates the Application.
