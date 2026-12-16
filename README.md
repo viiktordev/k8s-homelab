@@ -48,7 +48,14 @@ k8s-homelab/
 │       ├── pv.yaml
 │       └── pvc.yaml
 │
+├── infrastructure/
+│   └── argocd/
+│       ├── README.md
+│       ├── bootstrap.sh
+│       └── values.yaml
+│
 ├── namespaces/
+│   ├── argocd.yaml
 │   ├── production.yaml
 │   └── sandbox.yaml
 │
@@ -61,6 +68,12 @@ Contains Kubernetes manifests for workloads deployed to the cluster.
 
 Each application is isolated in its own directory and can contain its own documentation and Kubernetes resources.
 
+### `infrastructure/`
+
+Contains the components that support the cluster itself, separated from application workloads.
+
+- [`argocd`](infrastructure/argocd/README.md) — GitOps controller, installed with Helm
+
 ### `namespaces/`
 
 Contains the namespace definitions used to logically organize workloads.
@@ -69,6 +82,7 @@ Currently:
 
 - `production` — stable workloads
 - `sandbox` — experiments and temporary workloads
+- `argocd` — Argo CD
 
 ## Networking
 
@@ -117,6 +131,9 @@ Workloads are separated using Kubernetes namespaces.
 
 ```text id="t41s5g"
 Cluster
+├── argocd
+│   └── Argo CD
+│
 ├── production
 │   └── Stable workloads
 │
