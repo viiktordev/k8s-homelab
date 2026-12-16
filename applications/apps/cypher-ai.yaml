@@ -1,0 +1,23 @@
+# Manifests and CI/CD live in the cypher-ai repository.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cypher-ai
+  namespace: argocd
+  annotations:
+    # The root never deletes this Application, even if it is itself deleted
+    # with cascade.
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/viiktordev/cypher-ai.git
+    targetRevision: main
+    path: deploy
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: cypher-ai
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

@@ -1,0 +1,27 @@
+# Root Application (App of Apps). Applied once by hand, after Argo CD is
+# installed; it then manages every Application under applications/.
+#
+# This file is outside applications/ on purpose: the root does not manage
+# itself, so changes here must be applied again with kubectl.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+  # No resources-finalizer: deleting the root must not delete its children.
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/viiktordev/k8s-homelab.git
+    targetRevision: main
+    path: applications
+    directory:
+      recurse: true
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      # Removing a file from Git does not delete the Application.
+      prune: false
+      selfHeal: true
