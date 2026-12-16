@@ -1,0 +1,73 @@
+# Overrides for the official argo/argo-cd Helm chart.
+# The chart version is pinned in bootstrap.sh. Anything not set here uses the
+# chart default. Never put credentials in this file.
+
+configs:
+  params:
+    # Keep TLS on the server (self-signed certificate generated at startup).
+    server.insecure: false
+  cm:
+    # Local admin login. The initial password is generated in the cluster.
+    admin.enabled: true
+    # Used by Argo CD to build links. Set to https://<NODE_IP>:30443 to match
+    # the address used on the local network.
+    url: https://localhost:8080
+
+# Single replica of everything, with the plain (non-HA) Redis.
+redis-ha:
+  enabled: false
+
+controller:
+  replicas: 1
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 1Gi
+
+server:
+  replicas: 1
+  service:
+    # Reachable from the local network on every node. Do not forward these
+    # ports on the router.
+    type: NodePort
+    nodePortHttp: 30080 # redirects to HTTPS
+    nodePortHttps: 30443
+  ingress:
+    enabled: false
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 256Mi
+
+repoServer:
+  replicas: 1
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+
+redis:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      memory: 128Mi
+
+# Not needed yet. Dex only serves SSO; the local admin login works without it.
+dex:
+  enabled: false
+
+notifications:
+  enabled: false
+
+# The chart has no "enabled" flag for this controller. Set to 1 to use
+# ApplicationSets.
+applicationSet:
+  replicas: 0
