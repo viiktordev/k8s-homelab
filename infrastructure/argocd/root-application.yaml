@@ -1,7 +1,7 @@
 # Root Application (App of Apps). Applied once by hand, after Argo CD is
-# installed; it then manages every Application under applications/.
+# installed; it then manages every Application in gitops/.
 #
-# This file is outside applications/ on purpose: the root does not manage
+# This file is outside gitops/ on purpose: the root does not manage
 # itself, so changes here must be applied again with kubectl.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
@@ -14,9 +14,7 @@ spec:
   source:
     repoURL: https://github.com/viiktordev/k8s-homelab.git
     targetRevision: main
-    path: applications
-    directory:
-      recurse: true
+    path: gitops
   destination:
     server: https://kubernetes.default.svc
     namespace: argocd

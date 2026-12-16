@@ -1,9 +1,8 @@
-# Applications
+# GitOps
 
 Argo CD `Application` resources, managed by the [root Application](../infrastructure/argocd/root-application.yaml) (App of Apps). Any manifest added here is created in the cluster after it reaches `main`.
 
-- `apps/`: workloads
-- `infrastructure/`: cluster components, such as the future ingress controller, local DNS and monitoring
+Each Application has one file, named after it, directly in this directory: subdirectories are not read. This applies to workloads and to cluster components, such as the future ingress controller, local DNS and monitoring.
 
 Only `Application` manifests belong here. Kubernetes manifests and Helm values stay in `apps/`, `infrastructure/` or the repository of the application.
 
@@ -38,7 +37,7 @@ To remove an Application for good:
 
 The Application was created in the UI. The root adopts it because the name and namespace match: Argo CD updates the existing object instead of creating another one. The workload is not touched as long as the `spec` is equivalent.
 
-> `apps/cypher-ai.yaml` was written from the `cypher-ai` repository, without access to the cluster. Steps 1 and 2 are mandatory before applying the root.
+> `cypher-ai.yaml` was written from the `cypher-ai` repository, without access to the cluster. Steps 1 and 2 are mandatory before applying the root.
 
 1. Export the live Application, outside this repository:
 
@@ -52,7 +51,7 @@ The Application was created in the UI. The root adopts it because the name and n
 2. Compare it with Git. Neither command changes the cluster:
 
    ```bash
-   kubectl diff -f applications/apps/cypher-ai.yaml
+   kubectl diff -f gitops/cypher-ai.yaml
    kubectl get application cypher-ai -n argocd -o jsonpath='{.spec}'; echo
    ```
 

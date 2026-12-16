@@ -95,7 +95,7 @@ helm rollback argocd <REVISION> -n argocd
 
 ## Moving to self-management
 
-Not configured yet. When the time comes, add an Argo CD `Application` in `applications/infrastructure/` that uses:
+Not configured yet. When the time comes, add an Argo CD `Application` in `gitops/` that uses:
 
 - the same chart, with `targetRevision` set to the version in `bootstrap.sh`
 - this `values.yaml`, through a second source with a `ref`

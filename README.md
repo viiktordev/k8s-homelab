@@ -41,12 +41,6 @@ The cluster currently consists of:
 
 ```text id="e29rkl"
 k8s-homelab/
-├── applications/
-│   ├── README.md
-│   ├── apps/
-│   │   └── cypher-ai.yaml
-│   └── infrastructure/
-│
 ├── apps/
 │   └── teamspeak/
 │       ├── deployment.yaml
@@ -61,6 +55,10 @@ k8s-homelab/
 │       ├── root-application.yaml
 │       └── values.yaml
 │
+├── gitops/
+│   ├── README.md
+│   └── cypher-ai.yaml
+│
 ├── namespaces/
 │   ├── argocd.yaml
 │   ├── production.yaml
@@ -68,10 +66,6 @@ k8s-homelab/
 │
 └── README.md
 ```
-
-### `applications/`
-
-Contains the Argo CD Applications, managed by the root Application. See [GitOps](#gitops).
 
 ### `apps/`
 
@@ -85,6 +79,10 @@ Contains the components that support the cluster itself, separated from applicat
 
 - [`argocd`](infrastructure/argocd/README.md) — GitOps controller, installed with Helm
 
+### `gitops/`
+
+Contains the Argo CD Applications, one file each: what Argo CD syncs, and from where. See [GitOps](#gitops).
+
 ### `namespaces/`
 
 Contains the namespace definitions used to logically organize workloads.
@@ -97,15 +95,14 @@ Currently:
 
 ## GitOps
 
-Argo CD follows the App of Apps pattern. A root Application watches [`applications/`](applications/README.md) on `main` and creates the Applications defined there, so none of them is registered by hand in the UI.
+Argo CD follows the App of Apps pattern. A root Application watches [`gitops/`](gitops/README.md) on `main` and creates the Applications defined there, so none of them is registered by hand in the UI.
 
 ```text
 root
  |
  v
-applications/
- ├── apps/            -> cypher-ai (manifests in its own repository)
- └── infrastructure/  -> reserved for cluster components
+gitops/
+ └── cypher-ai.yaml  -> manifests in the cypher-ai repository
 ```
 
 TeamSpeak, the namespaces and Argo CD itself are not managed by the root yet, and are still applied by hand.
@@ -126,11 +123,11 @@ TeamSpeak, the namespaces and Argo CD itself are not managed by the root yet, an
    kubectl get applications -n argocd
    ```
 
-If the Cypher Application already exists in the cluster, follow the [migration steps](applications/README.md#migrating-the-existing-cypher-application) instead of step 3.
+If the Cypher Application already exists in the cluster, follow the [migration steps](gitops/README.md#migrating-the-existing-cypher-application) instead of step 3.
 
 ### Adding an Application
 
-1. Copy `applications/apps/cypher-ai.yaml` to `applications/apps/<name>.yaml`, or to `applications/infrastructure/<name>.yaml` for a cluster component.
+1. Copy `gitops/cypher-ai.yaml` to `gitops/<name>.yaml`. Cluster components go in the same directory.
 2. Adjust the name, repository, path and destination namespace. Keep the `sync-options` annotation. If no manifest creates the namespace, add `CreateNamespace=true` to `spec.syncPolicy.syncOptions`.
 3. For a private repository, register its credentials in the cluster first.
 4. Open a Pull Request. After the merge, the root creates the Application.
