@@ -9,7 +9,8 @@ configs:
   cm:
     # Local admin login. The initial password is generated in the cluster.
     admin.enabled: true
-    # Argo CD is only reachable through port-forward, so its URL is local.
+    # Used by Argo CD to build links. Set to https://<NODE_IP>:30443 to match
+    # the address used on the local network.
     url: https://localhost:8080
 
 # Single replica of everything, with the plain (non-HA) Redis.
@@ -28,7 +29,11 @@ controller:
 server:
   replicas: 1
   service:
-    type: ClusterIP
+    # Reachable from the local network on every node. Do not forward these
+    # ports on the router.
+    type: NodePort
+    nodePortHttp: 30080 # redirects to HTTPS
+    nodePortHttps: 30443
   ingress:
     enabled: false
   resources:

@@ -7,7 +7,7 @@ Non-HA Argo CD installation, based on the official [`argo-cd` Helm chart](https:
 | Chart version | pinned in `bootstrap.sh` |
 | Namespace | `argocd` |
 | Helm release | `argocd` |
-| Access | `ClusterIP`, through port-forward only |
+| Access | `NodePort` 30443 (HTTPS), local network only |
 
 ## Files
 
@@ -45,13 +45,21 @@ The application controller, server, repo server and Redis should be running. The
 
 ## Local access
 
+Get the IP of any node:
+
+```bash
+kubectl get nodes -o wide
+```
+
+Open `https://<NODE_IP>:30443` from a machine on the local network. The browser warns about the certificate because it is self-signed. Port 30080 only redirects to HTTPS.
+
+Do not create router port forwarding rules for ports 30080 and 30443: Argo CD must not be reachable from the internet.
+
+If the NodePort is not reachable, use a port-forward and open <https://localhost:8080>:
+
 ```bash
 kubectl port-forward svc/argocd-server -n argocd 8080:443
 ```
-
-Open <https://localhost:8080>. The browser warns about the certificate because it is self-signed.
-
-`port-forward` listens on `127.0.0.1` by default. Do not add `--address 0.0.0.0` or a router port forwarding rule for this service.
 
 ## Initial authentication
 
